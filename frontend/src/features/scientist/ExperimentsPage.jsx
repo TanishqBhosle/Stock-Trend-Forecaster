@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Search, Play, RefreshCw,  } from 'lucide-react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
+import { Search, Play, RefreshCw } from 'lucide-react'
 import { DataProvenanceLabel } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -17,26 +18,7 @@ export default function ExperimentsPage() {
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
-  useEffect(() => {
-    let active = true
-    async function load() {
-      try {
-        const res = await fetch(`${apiBase}/api/model/runs`)
-        if (res.ok && active) {
-          const data = await res.json()
-          if (data.runs) {
-            setRuns(data.runs)
-          }
-        }
-      } catch (err) {
-        console.warn('Could not fetch runs from backend:', err)
-      }
-    }
-    load()
-    return () => { active = false }
-  }, [apiBase])
-
-  const fetchRuns = async () => {
+  const fetchRuns = useCallback(async () => {
     setLoadingRuns(true)
     try {
       const res = await fetch(`${apiBase}/api/model/runs`)
@@ -51,7 +33,19 @@ export default function ExperimentsPage() {
     } finally {
       setLoadingRuns(false)
     }
-  }
+  }, [apiBase])
+
+  useEffect(() => {
+    fetchRuns()
+  }, [fetchRuns])
+
+  // Poll automatically while any run is queued or running
+  useEffect(() => {
+    const hasActiveRun = runs.some(r => r.status === 'running' || r.status === 'queued')
+    if (!hasActiveRun) return
+    const timer = setInterval(fetchRuns, 3000)
+    return () => clearInterval(timer)
+  }, [runs, fetchRuns])
 
   const handleStartTraining = async () => {
     setTraining(true)
@@ -83,8 +77,11 @@ export default function ExperimentsPage() {
       const q = query.toLowerCase()
       exps = exps.filter(e => e.name?.toLowerCase().includes(q) || e.id?.toLowerCase().includes(q))
     }
+    const stringKeys = new Set(['id', 'status', 'startedAt', 'name'])
     exps.sort((a, b) => {
-      const av = a[sortKey] ?? 0, bv = b[sortKey] ?? 0
+      const fallback = stringKeys.has(sortKey) ? '' : -Infinity
+      const av = a[sortKey] ?? fallback
+      const bv = b[sortKey] ?? fallback
       if (av < bv) return sortDir === 'asc' ? -1 : 1
       if (av > bv) return sortDir === 'asc' ? 1 : -1
       return 0
@@ -118,7 +115,7 @@ export default function ExperimentsPage() {
             {training ? 'Training…' : 'Run New LSTM Training'}
           </Button>
           <DataProvenanceLabel type={runs.length > 0 ? 'verified' : 'pending'}>
-            {runs.length > 0 ? 'Verified SQLite Run Logs' : 'No Runs Found'}
+            {runs.length > 0 ? 'Verified Database Run Logs' : 'No Runs Found'}
           </DataProvenanceLabel>
         </div>
       </div>
@@ -178,7 +175,13 @@ export default function ExperimentsPage() {
               filtered.map(r => (
                 <tr key={r.id}>
                   <td className="exp-id font-data">
-                    <code>{r.id.slice(0, 8)}…</code>
+                    <Link
+                      to={`/scientist/experiments/${encodeURIComponent(r.id)}`}
+                      style={{ color: 'var(--terracotta)', textDecoration: 'none', fontWeight: 600 }}
+                      title={`View run ${r.id}`}
+                    >
+                      <code>{r.id.slice(0, 8)}…</code>
+                    </Link>
                   </td>
                   <td>
                     <span
@@ -187,8 +190,8 @@ export default function ExperimentsPage() {
                         borderRadius: '12px',
                         fontSize: '11px',
                         fontWeight: 'bold',
-                        background: r.status === 'completed' ? 'rgba(46, 125, 90, 0.15)' : (r.status === 'running' ? 'rgba(217, 119, 6, 0.15)' : 'rgba(181, 72, 58, 0.15)'),
-                        color: r.status === 'completed' ? 'var(--bullish)' : (r.status === 'running' ? 'var(--amber)' : 'var(--bearish)')
+                        background: r.status === 'completed' ? 'rgba(46, 125, 90, 0.15)' : (r.status === 'running' || r.status === 'queued' ? 'rgba(217, 119, 6, 0.15)' : 'rgba(181, 72, 58, 0.15)'),
+                        color: r.status === 'completed' ? 'var(--bullish)' : (r.status === 'running' || r.status === 'queued' ? 'var(--amber)' : 'var(--bearish)')
                       }}
                     >
                       {r.status.toUpperCase()}
@@ -198,17 +201,17 @@ export default function ExperimentsPage() {
                     {r.startedAt ? r.startedAt.slice(0, 19).replace('T', ' ') : '—'}
                   </td>
                   <td className="font-data">{r.epochsTrained ?? '—'}</td>
-                  <td className="font-data">{r.bestValLoss ? r.bestValLoss.toFixed(6) : '—'}</td>
+                  <td className="font-data">{r.bestValLoss != null ? r.bestValLoss.toFixed(6) : '—'}</td>
                   <td className="font-data" style={{ color: 'var(--teal)' }}>
-                    {r.testRmse ? `${(r.testRmse * 100).toFixed(3)}%` : '—'}
+                    {r.testRmse != null ? `${(r.testRmse * 100).toFixed(3)}%` : '—'}
                   </td>
                   <td className="font-data">
-                    {r.testMae ? `${(r.testMae * 100).toFixed(3)}%` : '—'}
+                    {r.testMae != null ? `${(r.testMae * 100).toFixed(3)}%` : '—'}
                   </td>
-                  <td className="font-data" style={{ fontWeight: 'bold', color: r.testDirectionalAccuracy > 50 ? 'var(--bullish)' : 'inherit' }}>
-                    {r.testDirectionalAccuracy ? `${r.testDirectionalAccuracy.toFixed(2)}%` : '—'}
+                  <td className="font-data" style={{ fontWeight: 'bold', color: (r.testDirectionalAccuracy ?? 0) > 50 ? 'var(--bullish)' : 'inherit' }}>
+                    {r.testDirectionalAccuracy != null ? `${r.testDirectionalAccuracy.toFixed(2)}%` : '—'}
                   </td>
-                  <td className="font-data">{r.trainSamples ?? 5342}</td>
+                  <td className="font-data">{r.trainSamples ?? '—'}</td>
                 </tr>
               ))
             )}

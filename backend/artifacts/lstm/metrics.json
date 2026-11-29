@@ -1,8 +1,8 @@
 {
   "available": true,
   "modelVersion": "lstm-v1.0",
-  "jobId": "f71e7ce2-f424-4afb-bfb6-717ef7c24540",
-  "evaluatedAt": "2026-11-26T09:24:44.482949",
+  "jobId": "b3d9555d-b4bc-4512-b801-787aa0346c55",
+  "evaluatedAt": "2026-11-29T18:34:32.624159",
   "datasetDateRange": "2000-01-03 to 2026-11-23",
   "totalObservations": 6764,
   "splits": {
@@ -24,8 +24,8 @@
     ]
   },
   "testMetrics": {
-    "rmse": 0.010165442228665294,
-    "mae": 0.006809836188537821,
+    "rmse": 0.010165437445595235,
+    "mae": 0.006809749002960638,
     "directionalAccuracy": 54.992548435171386,
     "sampleCount": 671,
     "startDate": "2024-03-22",
@@ -33,8 +33,8 @@
     "evaluationType": "held_out_test"
   },
   "walkForwardMetrics": {
-    "rmse": 0.01016544222687544,
-    "mae": 0.006809836185848644,
+    "rmse": 0.01016543744615726,
+    "mae": 0.006809749003741367,
     "directionalAccuracy": 54.992548435171386,
     "sampleCount": 671,
     "startDate": "2024-03-22",

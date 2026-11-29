@@ -14,7 +14,7 @@ router = APIRouter(prefix="/forecast", tags=["Forecast"])
 def get_latest_forecast():
     """Generates or returns the latest real LSTM forecast for the next trading session."""
     try:
-        forecast = forecast_service.generate_next_session_forecast(save_to_db=False)
+        forecast = forecast_service.generate_next_session_forecast(save_to_db=True)
         return forecast
     except FileNotFoundError as e:
         raise HTTPException(

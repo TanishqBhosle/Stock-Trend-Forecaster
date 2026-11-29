@@ -90,33 +90,44 @@ def train_model():
     }
 
 
+def _serialize_training_run(r: TrainingRun) -> dict:
+    config = {}
+    if r.config_json:
+        try:
+            config = json.loads(r.config_json)
+        except Exception:
+            pass
+    return {
+        "id": r.run_id,
+        "name": f"LSTM Run ({r.run_id[:8]})",
+        "status": r.status,
+        "startedAt": r.started_at.isoformat() if r.started_at else None,
+        "completedAt": r.completed_at.isoformat() if r.completed_at else None,
+        "epochsTrained": r.epochs_trained,
+        "bestValLoss": r.best_val_loss,
+        "testRmse": r.test_rmse,
+        "testMae": r.test_mae,
+        "testDirectionalAccuracy": r.test_directional_accuracy,
+        "trainSamples": r.train_samples,
+        "valSamples": r.val_samples,
+        "testSamples": r.test_samples,
+        "config": config,
+        "error": r.error_message
+    }
+
+
 @router.get("/runs")
 def get_training_runs(db: Session = Depends(get_db)):
-    """Returns all historical training experiment runs recorded in SQLite."""
+    """Returns all historical training experiment runs recorded in the database."""
     runs = db.query(TrainingRun).order_by(TrainingRun.started_at.desc()).all()
-    results = []
-    for r in runs:
-        config = {}
-        if r.config_json:
-            try:
-                config = json.loads(r.config_json)
-            except Exception:
-                pass
-        results.append({
-            "id": r.run_id,
-            "name": f"LSTM Run ({r.run_id[:8]})",
-            "status": r.status,
-            "startedAt": r.started_at.isoformat() if r.started_at else None,
-            "completedAt": r.completed_at.isoformat() if r.completed_at else None,
-            "epochsTrained": r.epochs_trained,
-            "bestValLoss": r.best_val_loss,
-            "testRmse": r.test_rmse,
-            "testMae": r.test_mae,
-            "testDirectionalAccuracy": r.test_directional_accuracy,
-            "trainSamples": r.train_samples,
-            "valSamples": r.val_samples,
-            "testSamples": r.test_samples,
-            "config": config,
-            "error": r.error_message
-        })
+    results = [_serialize_training_run(r) for r in runs]
     return {"runs": results, "total": len(results)}
+
+
+@router.get("/runs/{run_id}")
+def get_training_run(run_id: str, db: Session = Depends(get_db)):
+    """Returns details for a single training experiment run."""
+    run = db.query(TrainingRun).filter(TrainingRun.run_id == run_id).first()
+    if not run:
+        raise HTTPException(status_code=404, detail=f"Training run '{run_id}' not found.")
+    return _serialize_training_run(run)

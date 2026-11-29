@@ -168,8 +168,14 @@
   font-size: 11px;
   font-weight: var(--weight-semibold);
 }
-.ms-change.pos { color: var(--bullish); }
-.ms-change.neg { color: var(--bearish); }
+
+.ms-change.pos {
+  color: var(--bullish);
+}
+
+.ms-change.neg {
+  color: var(--bearish);
+}
 
 /* ── Section 1: Hero Grid (Chart + Forecast) ───────────────── */
 .dash-hero-grid {
@@ -313,8 +319,14 @@
   font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
 }
-.forecast-return-value.pos { color: var(--bullish); }
-.forecast-return-value.neg { color: var(--bearish); }
+
+.forecast-return-value.pos {
+  color: var(--bullish);
+}
+
+.forecast-return-value.neg {
+  color: var(--bearish);
+}
 
 .forecast-close-row {
   display: flex;
@@ -371,6 +383,7 @@
   padding-top: var(--space-2);
   transition: gap var(--duration-micro) var(--ease-out);
 }
+
 .forecast-detail-link:hover {
   gap: 9px;
   text-decoration: underline;
@@ -446,7 +459,8 @@
   background: var(--bg-surface);
   border-radius: 6px 6px 0 0;
   padding: 0 4px;
-  overflow: hidden; /* CRITICAL: Prevents any bar overflow! */
+  overflow: hidden;
+  /* CRITICAL: Prevents any bar overflow! */
   position: relative;
 }
 
@@ -552,6 +566,7 @@
   text-decoration: none;
   transition: gap var(--duration-micro) var(--ease-out);
 }
+
 .dash-view-all:hover {
   gap: 7px;
   text-decoration: underline;
@@ -632,12 +647,18 @@
   color: var(--text-brand);
   text-decoration: none;
 }
+
 .dash-ticker-link:hover {
   text-decoration: underline;
 }
 
-.dash-table td.pos { color: var(--bullish); }
-.dash-table td.neg { color: var(--bearish); }
+.dash-table td.pos {
+  color: var(--bullish);
+}
+
+.dash-table td.neg {
+  color: var(--bearish);
+}
 
 .outcome-tag {
   display: inline-flex;

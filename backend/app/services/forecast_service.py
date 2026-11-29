@@ -26,6 +26,7 @@ class ForecastService:
         self._cached_feature_scaler = None
         self._cached_target_scaler = None
         self._cached_forecast = None
+        self._persisted_forecast_key = None
 
     def clear_cache(self) -> None:
         """Invalidates all in-memory model, scaler, and forecast caches."""
@@ -34,6 +35,7 @@ class ForecastService:
         self._cached_feature_scaler = None
         self._cached_target_scaler = None
         self._cached_forecast = None
+        self._persisted_forecast_key = None
         logger.info("Cleared in-memory model and forecast caches.")
 
     def is_ready(self) -> bool:
@@ -96,12 +98,13 @@ class ForecastService:
         model, meta, feature_scaler, target_scaler = self._get_model_and_scalers()
         model_version = meta.get("version", "lstm-v1.0")
 
+        persist_key = (origin_date, forecast_for, model_version, ref_close)
         if (
-            not save_to_db
-            and self._cached_forecast is not None
+            self._cached_forecast is not None
             and self._cached_forecast.get("originDate") == origin_date
             and self._cached_forecast.get("modelVersion") == model_version
             and self._cached_forecast.get("referenceClose") == ref_close
+            and (not save_to_db or self._persisted_forecast_key == persist_key)
         ):
             return dict(self._cached_forecast)
 
@@ -194,6 +197,7 @@ class ForecastService:
                         )
                         db.add(rec)
                         db.commit()
+                    self._persisted_forecast_key = persist_key
                 except Exception as e:
                     logger.error(f"Failed to persist prediction record: {e}")
                     db.rollback()

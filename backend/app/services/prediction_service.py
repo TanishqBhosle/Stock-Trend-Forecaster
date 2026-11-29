@@ -136,6 +136,14 @@ class PredictionService:
         # 1. Seed historical predictions if DB is freshly created or empty
         self.seed_historical_test_predictions(db)
 
+        # 1b. Ensure the latest next-session (tomorrow) forecast is persisted in DB
+        try:
+            from app.services.forecast_service import forecast_service
+            if forecast_service.is_ready():
+                forecast_service.generate_next_session_forecast(save_to_db=True)
+        except Exception as e:
+            logger.warning(f"Could not ensure latest next-session forecast in history: {e}")
+
         query = db.query(PredictionRecord)
         if ticker:
             clean_ticker = ticker.strip().upper()

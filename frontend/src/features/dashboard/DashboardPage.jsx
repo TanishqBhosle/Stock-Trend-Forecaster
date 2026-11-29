@@ -70,6 +70,33 @@ export default function DashboardPage() {
   const activeForecast = forecast || DEMO_FORECASTS.find(f => f.ticker === selectedTicker)
   const isPrimary = stock.ticker === '^GSPC'
 
+  // Ensure tomorrow's active forecast is always visible at the top of Recent Prediction Log
+  const displayedRecentPredictions = (() => {
+    const list = [...recentPredictions]
+    if (activeForecast && activeForecast.forecastFor) {
+      const hasTomorrow = list.some(
+        p => p.ticker === activeForecast.ticker &&
+          (p.forecastFor === activeForecast.forecastFor || p.actualReturn === null || p.actualReturn === undefined)
+      )
+      if (!hasTomorrow) {
+        list.unshift({
+          id: `tomorrow-${activeForecast.ticker}`,
+          predictionDate: activeForecast.forecastDate,
+          forecastFor: activeForecast.forecastFor,
+          ticker: activeForecast.ticker,
+          predictedDirection: activeForecast.signal || activeForecast.trendClassification,
+          predictedReturn: activeForecast.predictedReturn,
+          predictedClose: activeForecast.predictedClose,
+          actualReturn: null,
+          actualClose: null,
+          correct: null,
+          modelVersion: activeForecast.modelVersion,
+        })
+      }
+    }
+    return list.slice(0, 5)
+  })()
+
   const signalItems = [
     { label: 'Bullish (>+0.051%)', count: bullish.length, color: 'var(--bullish)', symbol: '↑' },
     { label: 'Neutral (−0.049% to +0.051%)', count: neutral.length, color: 'var(--neutral)', symbol: '→' },
@@ -328,32 +355,44 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {recentPredictions.map(p => (
-                <tr key={p.id}>
-                  <td className="font-data">{p.predictionDate}</td>
-                  <td>
-                    <Link to={`/app/stocks/${p.ticker}`} className="dash-ticker-link">
-                      {p.ticker}
-                    </Link>
-                  </td>
-                  <td><SignalBadge signal={p.predictedDirection} size="sm" /></td>
-                  <td className={p.predictedReturn >= 0 ? 'pos font-data' : 'neg font-data'}>
-                    {formatReturn(p.predictedReturn)}
-                  </td>
-                  <td className={p.actualReturn >= 0 ? 'pos font-data' : 'neg font-data'}>
-                    {p.actualReturn != null ? formatReturn(p.actualReturn) : '—'}
-                  </td>
-                  <td>
-                    {p.correct === true ? (
-                      <span className="outcome-tag outcome-correct"><CheckCircle2 size={12} /> Correct</span>
-                    ) : p.correct === false ? (
-                      <span className="outcome-tag outcome-incorrect"><AlertCircle size={12} /> Incorrect</span>
-                    ) : (
-                      <span className="outcome-tag outcome-pending"><Clock size={12} /> Pending</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {displayedRecentPredictions.map(p => {
+                const isPending = p.actualReturn === null || p.actualReturn === undefined
+                return (
+                  <tr key={p.id} className={isPending ? 'dash-row-tomorrow' : ''}>
+                    <td className="font-data">
+                      <div className="dash-date-cell">
+                        <span>{p.predictionDate}</span>
+                        {p.forecastFor && (
+                          <span className="dash-target-tag">
+                            {isPending ? `Tomorrow · ${p.forecastFor}` : `Target: ${p.forecastFor}`}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <Link to={`/app/stocks/${p.ticker}`} className="dash-ticker-link">
+                        {p.ticker}
+                      </Link>
+                    </td>
+                    <td><SignalBadge signal={p.predictedDirection} size="sm" /></td>
+                    <td className={p.predictedReturn >= 0 ? 'pos font-data' : 'neg font-data'}>
+                      {formatReturn(p.predictedReturn)}
+                    </td>
+                    <td className={isPending ? 'font-data' : (p.actualReturn >= 0 ? 'pos font-data' : 'neg font-data')}>
+                      {!isPending ? formatReturn(p.actualReturn) : 'Pending'}
+                    </td>
+                    <td>
+                      {p.correct === true ? (
+                        <span className="outcome-tag outcome-correct"><CheckCircle2 size={12} /> Correct</span>
+                      ) : p.correct === false ? (
+                        <span className="outcome-tag outcome-incorrect"><AlertCircle size={12} /> Incorrect</span>
+                      ) : (
+                        <span className="outcome-tag outcome-pending"><Clock size={12} /> Tomorrow</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

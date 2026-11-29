@@ -17,37 +17,52 @@
 /* Scientist mode: cool ink-toned header strip */
 .sidebar-scientist {
   background: var(--bg-slate);
-  border-right-color: rgba(255,255,255,0.06);
+  border-right-color: rgba(255, 255, 255, 0.06);
 }
+
 .sidebar-scientist .sidebar-wordmark {
-  border-bottom-color: rgba(255,255,255,0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
+
 .sidebar-scientist .sidebar-logo-text {
   color: var(--text-inverse);
 }
+
 .sidebar-scientist .sidebar-section-label {
   color: rgba(169, 188, 196, 0.55);
 }
+
 .sidebar-scientist .sidebar-item {
   color: rgba(169, 188, 196, 0.80);
 }
+
 .sidebar-scientist .sidebar-item:hover {
   color: var(--text-inverse);
-  background: rgba(255,255,255,0.06);
+  background: rgba(255, 255, 255, 0.06);
 }
+
 .sidebar-scientist .sidebar-item-active {
   color: var(--text-inverse);
 }
+
 .sidebar-scientist .sidebar-active-indicator {
   background: rgba(227, 162, 59, 0.18);
   border-left-color: var(--amber);
 }
-.sidebar-scientist .sidebar-icon { opacity: 0.7; }
-.sidebar-scientist .sidebar-item-active .sidebar-icon { opacity: 1; }
+
+.sidebar-scientist .sidebar-icon {
+  opacity: 0.7;
+}
+
+.sidebar-scientist .sidebar-item-active .sidebar-icon {
+  opacity: 1;
+}
+
 .sidebar-scientist .sidebar-switch-link {
   color: rgba(169, 188, 196, 0.70);
-  border-top-color: rgba(255,255,255,0.08);
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
+
 .sidebar-scientist .sidebar-switch-link:hover {
   color: var(--text-inverse);
 }

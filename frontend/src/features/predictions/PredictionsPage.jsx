@@ -20,8 +20,8 @@ import { Input } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Dialog } from '@/components/ui/Dialog'
 import { DEMO_PREDICTIONS } from '@/mocks/predictions'
-import { fetchPredictions } from '@/services/stockService'
-import { formatReturn } from '@/lib/signals'
+import { fetchPredictions, fetchForecast } from '@/services/stockService'
+import { formatReturn, formatPrice } from '@/lib/signals'
 import './PredictionsPage.css'
 
 const PAGE_SIZE = 20
@@ -39,12 +39,23 @@ export default function PredictionsPage() {
   const [query, setQuery] = useState('')
   const [signalFilter, setSignalFilter] = useState('ALL')
   const [page, setPage] = useState(1)
-  const [sortKey, setSortKey] = useState('predictionDate')
+  const [sortKey, setSortKey] = useState('forecastFor')
   const [sortDir, setSortDir] = useState('desc')
   const [liveRecords, setLiveRecords] = useState(null)
   const [totalRecords, setTotalRecords] = useState(0)
   const [loading, setLoading] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState(null)
+  const [tomorrowForecast, setTomorrowForecast] = useState(null)
+
+  useEffect(() => {
+    let mounted = true
+    fetchForecast('^GSPC')
+      .then(f => {
+        if (mounted && f) setTomorrowForecast(f)
+      })
+      .catch(err => console.warn('Error loading tomorrow forecast:', err))
+    return () => { mounted = false }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -82,7 +93,8 @@ export default function PredictionsPage() {
       records = records.filter(r => r.predictedDirection === signalFilter)
     }
     records.sort((a, b) => {
-      const av = a[sortKey], bv = b[sortKey]
+      const av = sortKey === 'forecastFor' ? (a.forecastFor || a.predictionDate) : a[sortKey]
+      const bv = sortKey === 'forecastFor' ? (b.forecastFor || b.predictionDate) : b[sortKey]
       if (av < bv) return sortDir === 'asc' ? -1 : 1
       if (av > bv) return sortDir === 'asc' ? 1 : -1
       return 0
@@ -98,8 +110,8 @@ export default function PredictionsPage() {
     let list = liveRecords ? [...liveRecords] : fallbackFiltered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     if (liveRecords && sortKey) {
       list.sort((a, b) => {
-        let av = a[sortKey]
-        let bv = b[sortKey]
+        let av = sortKey === 'forecastFor' ? (a.forecastFor || a.predictionDate) : a[sortKey]
+        let bv = sortKey === 'forecastFor' ? (b.forecastFor || b.predictionDate) : b[sortKey]
         if (av === null || av === undefined) av = ''
         if (bv === null || bv === undefined) bv = ''
         if (av < bv) return sortDir === 'asc' ? -1 : 1
@@ -183,6 +195,51 @@ export default function PredictionsPage() {
         </DataProvenanceLabel>
       </div>
 
+      {tomorrowForecast && (
+        <div
+          className="tomorrow-forecast-banner"
+          role="button"
+          tabIndex={0}
+          onClick={() => setSelectedRecord({
+            id: `tomorrow-${tomorrowForecast.ticker}`,
+            predictionDate: tomorrowForecast.forecastDate,
+            forecastFor: tomorrowForecast.forecastFor,
+            ticker: tomorrowForecast.ticker,
+            predictedDirection: tomorrowForecast.signal || tomorrowForecast.trendClassification,
+            predictedReturn: tomorrowForecast.predictedReturn,
+            predictedClose: tomorrowForecast.predictedClose,
+            referenceClose: tomorrowForecast.lastObservedClose || tomorrowForecast.observedClose,
+            actualReturn: null,
+            actualClose: null,
+            correct: null,
+            modelVersion: tomorrowForecast.modelVersion,
+          })}
+          onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && e.currentTarget.click()}
+        >
+          <div className="tomorrow-banner-left">
+            <span className="tomorrow-pill"><Clock size={12} /> Tomorrow&apos;s Prediction</span>
+            <div className="tomorrow-banner-title">
+              <strong>{tomorrowForecast.ticker}</strong>
+              <span>Target Session: {tomorrowForecast.forecastFor}</span>
+            </div>
+          </div>
+          <div className="tomorrow-banner-metrics">
+            <SignalBadge signal={tomorrowForecast.signal || tomorrowForecast.trendClassification} size="sm" />
+            <div className="tomorrow-metric">
+              <span className="tomorrow-metric-label">Pred. Return</span>
+              <span className={`tomorrow-metric-val ${tomorrowForecast.predictedReturn >= 0 ? 'pos' : 'neg'}`}>
+                {formatReturn(tomorrowForecast.predictedReturn)}
+              </span>
+            </div>
+            <div className="tomorrow-metric">
+              <span className="tomorrow-metric-label">Pred. Close</span>
+              <span className="tomorrow-metric-val">{formatPrice(tomorrowForecast.predictedClose)}</span>
+            </div>
+            <span className="tomorrow-view-link">Analyze <ArrowRight size={13} /></span>
+          </div>
+        </div>
+      )}
+
       <div className="predictions-controls">
         <Input
           id="pred-search"
@@ -225,7 +282,7 @@ export default function PredictionsPage() {
               <thead>
                 <tr>
                   {[
-                    { key: 'predictionDate', label: 'Date' },
+                    { key: 'forecastFor', label: 'Date / Target' },
                     { key: 'ticker', label: 'Ticker' },
                     { key: 'predictedDirection', label: 'Direction' },
                     { key: 'predictedReturn', label: 'Pred. Return' },
@@ -251,7 +308,7 @@ export default function PredictionsPage() {
                   return (
                     <tr
                       key={r.id}
-                      className="pred-row"
+                      className={`pred-row ${isPending ? 'pred-row-tomorrow' : ''}`}
                       onClick={() => setSelectedRecord(r)}
                       tabIndex={0}
                       role="button"
@@ -260,8 +317,10 @@ export default function PredictionsPage() {
                     >
                       <td className="pred-date">
                         {r.predictionDate}
-                        {r.forecastFor && r.forecastFor !== r.predictionDate && (
-                          <span className="pred-target-tag">Target: {r.forecastFor}</span>
+                        {r.forecastFor && (
+                          <span className="pred-target-tag">
+                            {isPending ? `Tomorrow · ${r.forecastFor}` : `Target: ${r.forecastFor}`}
+                          </span>
                         )}
                       </td>
                       <td className="pred-ticker">{r.ticker}</td>

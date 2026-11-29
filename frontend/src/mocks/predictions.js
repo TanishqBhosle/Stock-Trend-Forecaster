@@ -19,15 +19,36 @@
  */
 
 import { DEMO_STOCKS } from './stocks'
+import { DEMO_FORECASTS } from './forecasts'
 import { classifySignal } from '@/lib/signals'
 
 const MODEL_VERSION = 'lstm-v0.1-demo'
 
-// Generate 60 days of mock prediction history
+// Generate 60 days of mock prediction history plus tomorrow's active forecast
 function buildHistory() {
   const records = []
   const now = new Date('2026-10-13')
   let id = 1
+
+  // Include active next-day (tomorrow) predictions at the top
+  for (const f of DEMO_FORECASTS) {
+    records.push({
+      id: `next-${f.ticker}`,
+      predictionDate: f.forecastDate,
+      forecastFor: f.forecastFor,
+      originDate: f.forecastDate,
+      ticker: f.ticker,
+      predictedDirection: f.signal,
+      predictedReturn: f.predictedReturn,
+      predictedClose: f.predictedClose,
+      referenceClose: f.lastObservedClose,
+      actualReturn: null,
+      actualClose: null,
+      correct: null,
+      modelVersion: f.modelVersion,
+      dataStatus: f.dataStatus,
+    })
+  }
 
   for (let daysAgo = 1; daysAgo <= 60; daysAgo++) {
     const predDate = new Date(now)
@@ -68,6 +89,7 @@ function buildHistory() {
   }
 
   return records.sort((a, b) =>
+    (b.forecastFor || b.predictionDate).localeCompare(a.forecastFor || a.predictionDate) ||
     b.predictionDate.localeCompare(a.predictionDate) ||
     a.ticker.localeCompare(b.ticker)
   )
