@@ -3,7 +3,7 @@
 An institutional-grade financial time-series forecasting and quantitative decision-support system. The platform forecasts next-trading-session returns for the S&P 500 Index (`^GSPC`), reconstructs implied closing price levels, categorizes directional market trend signals (Bullish, Neutral, Bearish), and validates performance via an interactive execution backtesting engine.
 
 Built with **PyTorch**, **FastAPI**, and **React 18 (Vite)**, the system features a leak-free machine learning pipeline, fixed-model walk-forward validation, dynamic artifact loading, dual role-based workspaces, and comprehensive automated test suites.
-
+ Deployed Link - https://stock-trend-forecaster.vercel.app/
 ---
 
 ## Table of Contents
